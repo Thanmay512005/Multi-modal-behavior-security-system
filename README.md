@@ -14,7 +14,7 @@ Sentinel is a full-stack research prototype for continuous, risk-adaptive user v
 - TOTP step-up workflow using an authenticator app.
 - SQLite profile and verification-event persistence.
 - React dashboard with risk history, modality deviation and workflow controls.
-- FastAPI backend, NGINX reverse proxy, Docker Compose and GitHub Actions CI.
+- FastAPI backend with automated backend and frontend checks through GitHub Actions.
 
 ## Architecture
 
@@ -22,19 +22,42 @@ React capture layer → aggregate feature extraction → FastAPI → per-user pr
 
 ## Stack
 
-React, Vite, Recharts, Python, FastAPI, scikit-learn, NumPy, PyOTP, SQLite, Docker, NGINX, GitHub Actions and pytest.
+React, Vite, Recharts, Python, FastAPI, scikit-learn, NumPy, PyOTP, SQLite and pytest.
 
-## Run with Docker
+## Run locally
 
-Prerequisites: Docker Desktop or Docker Engine with the Compose plugin.
+Prerequisites: Python 3.10+ and Node.js 20+.
+
+### 1. Start the backend
 
 ```bash
 git clone https://github.com/Thanmay512005/Multi-modal-behavior-security-system.git
 cd Multi-modal-behavior-security-system
-docker compose up --build
+
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+uvicorn app.main:app --reload
 ```
 
-Open the dashboard at http://localhost:8080 and API documentation at http://localhost:8000/docs. Stop with Ctrl+C or run `docker compose down`. Remove local profile and event data with `docker compose down -v`.
+The API runs at http://localhost:8000 and its interactive documentation is at http://localhost:8000/docs.
+
+### 2. Start the frontend
+
+Open a second terminal in the repository:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` requests to the FastAPI backend on port 8000.
 
 ## Use
 
@@ -63,29 +86,24 @@ During capture, type naturally and move/click the mouse. Do not enter sensitive 
 
 The risk engine compares each feature to the enrolled user's median, scaled by median absolute deviation (MAD) with a floor to reduce instability on small baselines. Weighted deviations form the statistical risk component. After eight samples, an Isolation Forest adds an anomaly component. The result is bounded to 0–100.
 
-The thresholds are prototype policy settings, not calibrated security guarantees. A real deployment requires representative datasets, cross-validation, false-accept/false-reject analysis, accessibility evaluation, adversarial testing, quality gates, encrypted secret storage, authentication, authorization, rate limiting, TLS, secure cookies and retention controls. Browser scheduling, hardware, user fatigue and accessibility tools can change interaction signals. Scores are risk indicators, not proof of identity.
+The thresholds are prototype policy settings, not calibrated security guarantees. A real deployment requires representative datasets, cross-validation, false-accept/false-reject analysis, accessibility evaluation, adversarial testing, encrypted secret storage, authentication, authorization, rate limiting, TLS, secure cookies and retention controls. Browser scheduling, hardware, user fatigue and accessibility tools can change interaction signals. Scores are risk indicators, not proof of identity.
 
-## Local tests
+## Tests
 
 ```bash
 cd backend
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
+# Activate the virtual environment created above, then:
 pip install -r requirements.txt
 PYTHONPATH=. pytest -q
-uvicorn app.main:app --reload
 ```
 
-In a second terminal, run the frontend:
+The frontend production build can be checked with:
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run build
 ```
-
-For local Vite development, set `VITE_API_URL=http://localhost:8000` before starting the dev server. Docker Compose is the easiest fully configured path.
 
 ## Project layout
 
@@ -93,8 +111,7 @@ For local Vite development, set `VITE_API_URL=http://localhost:8000` before star
 backend/app/       FastAPI routes, feature validation, storage and risk model
 backend/tests/     Model and schema tests
 frontend/src/      React dashboard and browser-side feature extraction
-docker-compose.yml Local orchestration
-.github/workflows/ci.yml Automated backend, frontend and Compose checks
+.github/workflows/ci.yml Automated backend and frontend checks
 ```
 
 Built to demonstrate continuous authentication, behavioural biometrics, anomaly detection and risk-based access control.
